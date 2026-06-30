@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mv /Users/raven/projects/test1/PLAN.md /tmp/PLAN.md)",
+      "Bash(npx create-next-app@latest /Users/raven/projects/test1 --typescript --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --use-npm --yes)"
+    ]
+  }
+}
