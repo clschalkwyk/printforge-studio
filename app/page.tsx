@@ -1,65 +1,141 @@
-import Image from "next/image";
+import Link from "next/link";
+import { prisma } from "@/lib/db";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { parseGenerationParameterSnapshot } from "@/lib/generation-parameters";
+import {
+  Shirt,
+  User,
+  PersonStanding,
+  Wand2,
+  DollarSign,
+  ArrowRight,
+} from "lucide-react";
 
-export default function Home() {
+export default async function DashboardPage() {
+  const [designs, models, poses, generations] = await Promise.all([
+    prisma.design.count(),
+    prisma.model.count(),
+    prisma.pose.count(),
+    prisma.generation.findMany({
+      take: 5,
+      orderBy: { createdAt: "desc" },
+      include: { design: true, model: true, pose: true },
+    }),
+  ]);
+
+  const totalCost = await prisma.generation
+    .aggregate({ _sum: { costUsd: true } })
+    .then((r) => r._sum.costUsd ?? 0);
+
+  const statCards = [
+    { label: "Designs", value: designs, icon: Shirt, href: "/designs" },
+    { label: "Models", value: models, icon: User, href: "/models" },
+    { label: "Poses", value: poses, icon: PersonStanding, href: "/poses" },
+    {
+      label: "Est. Spend",
+      value: `$${totalCost.toFixed(2)}`,
+      icon: DollarSign,
+      href: "/gallery",
+    },
+  ];
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+    <div className="space-y-8">
+      <section className="space-y-2">
+        <h1 className="text-3xl font-bold tracking-tight">AI T-Shirt Asset Generator</h1>
+        <p className="text-muted-foreground max-w-2xl">
+          Upload your gothic designs, manage models and poses, then generate
+          mockups, model photos, and short videos for your store and social
+          channels.
+        </p>
+      </section>
+
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {statCards.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Link key={stat.label} href={stat.href}>
+              <Card className="hover:bg-muted/50 transition-colors">
+                <CardHeader className="flex flex-row items-center justify-between pb-2">
+                  <CardTitle className="text-sm font-medium">{stat.label}</CardTitle>
+                  <Icon className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">{stat.value}</div>
+                </CardContent>
+              </Card>
+            </Link>
+          );
+        })}
+      </section>
+
+      <section className="flex flex-wrap gap-3">
+        <Link
+          href="/generate"
+          className={cn(buttonVariants({ variant: "default" }), "gap-2")}
+        >
+          <Wand2 className="h-4 w-4" />
+          Start Generating
+        </Link>
+        <Link
+          href="/designs"
+          className={cn(buttonVariants({ variant: "outline" }), "gap-2")}
+        >
+          Manage Designs
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Recent Generations</h2>
+        {generations.length === 0 ? (
+          <Card>
+            <CardContent className="py-8 text-center text-muted-foreground">
+              No generations yet. Head to{" "}
+              <Link href="/generate" className="underline">Generate</Link>{" "}
+              to create your first assets.
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {generations.map((gen) => {
+              const snapshot = parseGenerationParameterSnapshot(
+                gen.parameterSnapshot
+              );
+
+              return (
+                <Card key={gen.id}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm">
+                      {snapshot?.designName ?? gen.design.name}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="text-sm text-muted-foreground">
+                    <div>Model: {snapshot?.modelName ?? gen.model.name}</div>
+                    <div>Pose: {snapshot?.poseName ?? gen.pose.name}</div>
+                    <div className="capitalize mt-1">
+                      Status:{" "}
+                      <span
+                        className={
+                          gen.status === "done"
+                            ? "text-green-600"
+                            : gen.status === "failed"
+                            ? "text-red-600"
+                            : "text-amber-600"
+                        }
+                      >
+                        {gen.status}
+                      </span>
+                    </div>
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,0 +1,124 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Design {
+  id          String   @id @default(uuid())
+  name        String
+  artworkPath String
+  tags        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  mockups     Mockup[]
+  generations Generation[]
+}
+
+model Shirt {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  color       String
+  imagePath   String?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  generations Generation[]
+  compositionSettings CompositionSetting[]
+}
+
+model Model {
+  id                 String       @id @default(uuid())
+  name               String       @unique
+  description        String       // look / ethnicity / hair / style
+  basePrompt         String       // core identity text
+  referenceImagePath String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  generations        Generation[]
+  compositionSettings CompositionSetting[]
+}
+
+model Pose {
+  id             String       @id @default(uuid())
+  name           String       @unique
+  description    String       // body pose text
+  aspectHint     String       // portrait / landscape / full-body
+  promptFragment String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  generations    Generation[]
+  compositionSettings CompositionSetting[]
+}
+
+model CompositionSetting {
+  id            String   @id @default(uuid())
+  modelId       String
+  model         Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  shirtId       String
+  shirt         Shirt    @relation(fields: [shirtId], references: [id], onDelete: Cascade)
+  poseId        String
+  pose          Pose     @relation(fields: [poseId], references: [id], onDelete: Cascade)
+  centerX       Float    @default(0.5)
+  centerY       Float    @default(0.58)
+  scale         Float    @default(0.34)
+  rotation      Float    @default(0)
+  foldIntensity Float    @default(1.2)
+  brightness    Float    @default(1)
+  contrast      Float    @default(1)
+  printAreaX    Float    @default(0.31)
+  printAreaY    Float    @default(0.41)
+  printAreaWidth Float   @default(0.38)
+  printAreaHeight Float  @default(0.42)
+  maskPath      String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([modelId, shirtId, poseId])
+}
+
+model Mockup {
+  id          String       @id @default(uuid())
+  designId    String
+  design      Design       @relation(fields: [designId], references: [id], onDelete: Cascade)
+  variant     String       // "front-white" | "front-black" | "flat-lay"
+  outputPath  String
+  createdAt   DateTime     @default(now())
+  generations Generation[]
+}
+
+model Generation {
+  id          String   @id @default(uuid())
+  designId    String
+  design      Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  modelId     String
+  model       Model    @relation(fields: [modelId], references: [id], onDelete: Cascade)
+  poseId      String
+  pose        Pose     @relation(fields: [poseId], references: [id], onDelete: Cascade)
+  mockupId    String?
+  mockup      Mockup?  @relation(fields: [mockupId], references: [id], onDelete: SetNull)
+  shirtId     String?
+  shirt       Shirt?   @relation(fields: [shirtId], references: [id], onDelete: SetNull)
+  type        String   // "model-photo" | "video"
+  status      String   // "pending" | "running" | "done" | "failed"
+  prompt      String
+  parameterSnapshot String?
+  outputPaths String?  // JSON array of {variant, path}
+  costUsd     Float?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PlatformPreset {
+  id          String @id @default(uuid())
+  name        String @unique // "website" | "tiktok" | "instagram" | "facebook"
+  aspectRatio String // "1:1" | "4:5" | "9:16" | "16:9"
+  width       Int
+  height      Int
+}

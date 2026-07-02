@@ -1,0 +1,4 @@
+ALTER TABLE "CompositionSetting" ADD COLUMN "printAreaX" REAL NOT NULL DEFAULT 0.31;
+ALTER TABLE "CompositionSetting" ADD COLUMN "printAreaY" REAL NOT NULL DEFAULT 0.41;
+ALTER TABLE "CompositionSetting" ADD COLUMN "printAreaWidth" REAL NOT NULL DEFAULT 0.38;
+ALTER TABLE "CompositionSetting" ADD COLUMN "printAreaHeight" REAL NOT NULL DEFAULT 0.42;
